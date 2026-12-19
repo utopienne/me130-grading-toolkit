@@ -1,0 +1,37 @@
+# Local configuration and generated data
+config.json
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+tests/_tmp/
+_scratch_*/
+_browser_tmp/
+.me130_unpack_*/
+*.tmp
+
+# Student submissions and grading data - never commit these
+submissions.zip
+FinalProject*/
+FinalProjects*/
+FinalProjectDrawings/
+Finals_*/
+*.SLDPRT
+*.SLDASM
+*.SLDDRW
+*.EASM
+*.easm
+*.step
+*.stp
+*.iges
+*.igs
+*.sldprt
+*.sldasm
+*.slddrw
+*.dwg
+*.edrw
+*.eprt

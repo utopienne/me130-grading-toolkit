@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ME-130 Grading Toolkit</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">ME</span>
+      <div>
+        <h1>Grading Toolkit</h1>
+        <p>Canvas &rarr; SOLIDWORKS &rarr; batch PDFs &rarr; Canvas CSV</p>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Views">
+      <button id="tabSetup" class="tab active" type="button">Setup</button>
+      <button id="tabGrade" class="tab" type="button">Grade</button>
+    </nav>
+    <div class="top-actions">
+      <input id="graderName" class="grader-input" placeholder="Grader name" title="Saved in this browser and attached to grades">
+      <button id="exportBtn" class="btn secondary" type="button" disabled>Export</button>
+      <span id="topStatus" class="pill">Loading…</span>
+    </div>
+  </header>
+
+  <main>
+    <section id="setupView" class="view">
+      <div class="view-head">
+        <div>
+          <h2>Set up a grading run</h2>
+          <p class="muted">Pick the folders once. The same wizard works for the next semester without editing any code.</p>
+        </div>
+        <button id="goGradeBtn" class="btn secondary" type="button">Go to Grading &rarr;</button>
+      </div>
+
+      <div class="stat-grid" id="setupStats"></div>
+
+      <div class="setup-grid">
+        <article class="card">
+          <h3><span class="step-number">1</span> Paths</h3>
+          <div class="field-row">
+            <label for="cfgSubmissionsZip">Canvas submissions zip</label>
+            <div class="input-with-button">
+              <input id="cfgSubmissionsZip" type="text" placeholder="C:\...\submissions.zip" autocomplete="off">
+              <button class="btn small" type="button" data-browse="file" data-target="cfgSubmissionsZip">Browse…</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <label for="cfgCadRoot">Student CAD folders (CAD root)</label>
+            <div class="input-with-button">
+              <input id="cfgCadRoot" type="text" placeholder="C:\...\FinalProjects_Fall2026" autocomplete="off">
+              <button class="btn small" type="button" data-browse="dir" data-target="cfgCadRoot">Browse…</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <label for="cfgExportDir">SOLIDWORKS export folder</label>
+            <div class="input-with-button">
+              <input id="cfgExportDir" type="text" placeholder="C:\...\TaskScheduler_Exports" autocomplete="off">
+              <button class="btn small" type="button" data-browse="dir" data-target="cfgExportDir">Browse…</button>
+            </div>
+            <p class="hint">The flat folder where SOLIDWORKS Task Scheduler put drawing PDFs and assembly eDrawings.</p>
+          </div>
+          <div class="field-row">
+            <label for="cfgBatchDir">Batch output folder</label>
+            <div class="input-with-button">
+              <input id="cfgBatchDir" type="text" placeholder="C:\...\Finals_Batches" autocomplete="off">
+              <button class="btn small" type="button" data-browse="dir" data-target="cfgBatchDir">Browse…</button>
+            </div>
+          </div>
+
+          <h3 class="subhead"><span class="step-number">2</span> Settings</h3>
+          <div class="settings-grid">
+            <div class="field-row">
+              <label for="cfgBatchSize">Students per batch PDF</label>
+              <input id="cfgBatchSize" type="number" min="1" step="1" value="6">
+            </div>
+            <div class="field-row">
+              <label for="cfgMinGoodBytes">Blank/PDF byte threshold</label>
+              <input id="cfgMinGoodBytes" type="number" min="0" step="1" value="4096">
+            </div>
+            <div class="field-row">
+              <label for="cfgMinParts">Expected min parts</label>
+              <input id="cfgMinParts" type="number" min="0" step="1" value="6">
+            </div>
+            <div class="field-row">
+              <label for="cfgMinDrawings">Expected min drawings</label>
+              <input id="cfgMinDrawings" type="number" min="0" step="1" value="7">
+            </div>
+            <div class="field-row">
+              <label for="cfgMinAssemblies">Expected min assemblies</label>
+              <input id="cfgMinAssemblies" type="number" min="0" step="1" value="1">
+            </div>
+            <div class="field-row">
+              <label for="cfgAssignmentName">Canvas assignment name</label>
+              <input id="cfgAssignmentName" type="text" value="Final Project">
+            </div>
+            <div class="field-row">
+              <label for="cfgPointsPossible">Points possible</label>
+              <input id="cfgPointsPossible" type="number" min="0" step="0.5" value="100">
+            </div>
+          </div>
+          <div class="form-actions">
+            <button id="saveSettingsBtn" class="btn secondary" type="button">Save settings</button>
+            <span class="hint">Settings are saved in config.json next to the tool; paths are never uploaded.</span>
+          </div>
+        </article>
+
+        <article class="card run-card">
+          <h3><span class="step-number">3</span> Run the pipeline</h3>
+          <div class="run-step">
+            <div class="run-step-title">A. Unpack Canvas submissions</div>
+            <p class="hint">Extracts every student zip, groups loose Canvas files by username/user-id, and writes <code>manifest_audit.csv</code> + <code>extraction_log.csv</code>. Existing CAD is replaced only after you confirm.</p>
+            <button id="unpackBtn" class="btn primary" type="button">Unpack submissions</button>
+          </div>
+          <div class="run-step">
+            <div class="run-step-title">B. Export PDFs + eDrawings</div>
+            <p class="hint">SOLIDWORKS Task Scheduler is a GUI/desktop step. Point its task at the CAD folders and the export folder, then run it. The tool cannot drive the SOLIDWORKS GUI safely.</p>
+            <div class="button-row">
+              <button id="openTaskSchedulerBtn" class="btn secondary" type="button">Open Task Scheduler</button>
+              <button id="openExportDirBtn" class="btn secondary" type="button">Open export folder</button>
+              <button id="refreshBtn" class="btn small" type="button">Refresh counts</button>
+            </div>
+          </div>
+          <div class="run-step">
+            <div class="run-step-title">C. Build grading batches</div>
+            <p class="hint">Matches PDFs to <code>.slddrw</code> and eDrawings to <code>.sldasm</code>, adds a header page with the CAD path, and writes the batch PDFs + <code>grading_sheet.csv</code>.</p>
+            <div class="button-row">
+              <button id="buildBtn" class="btn primary" type="button">Build grading batches</button>
+              <button id="openBatchDirBtn" class="btn secondary" type="button">Open output folder</button>
+            </div>
+          </div>
+          <div class="activity">
+            <div class="activity-title">Activity log</div>
+            <pre id="setupLog">No activity yet.</pre>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="gradeView" class="view hidden">
+      <div id="gradeEmpty" class="empty-state hidden">
+        <h2>No students yet</h2>
+        <p>Run the setup pipeline first. If you already have a <code>grading_sheet.csv</code>, point the batch output folder at it and press Refresh in Setup.</p>
+        <button class="btn primary" type="button" data-go-setup>Open Setup</button>
+      </div>
+      <div id="gradeWorkspace" class="grade-workspace">
+        <aside class="sidebar">
+          <div class="progress-wrap">
+            <div class="progress"><div id="progressBar" class="progress-bar"></div></div>
+            <div id="progressText" class="progress-text">0 / 0 graded</div>
+          </div>
+          <div class="filters">
+            <input id="studentSearch" type="search" placeholder="Search name, folder, batch…">
+            <div class="filter-row">
+              <select id="statusFilter" aria-label="Filter by status">
+                <option value="all">All students</option>
+                <option value="ungraded">Ungraded</option>
+                <option value="graded">Graded</option>
+                <option value="flagged">Grade flags</option>
+                <option value="issues">Submission issues</option>
+                <option value="nocad">No CAD</option>
+              </select>
+              <select id="batchFilter" aria-label="Filter by batch">
+                <option value="all">All batches</option>
+              </select>
+            </div>
+          </div>
+          <div id="studentList" class="student-list"></div>
+        </aside>
+
+        <section class="grade-main">
+          <div id="studentHead" class="student-head">
+            <div class="student-title">
+              <h2 id="studentName">Select a student</h2>
+              <div id="studentFolder" class="folder-path"></div>
+              <div id="studentBadges" class="badge-row"></div>
+            </div>
+            <div class="student-actions">
+              <button id="prevStudentBtn" class="btn small" type="button" title="Previous student (Alt+←)">← Prev</button>
+              <button id="nextStudentBtn" class="btn small" type="button" title="Next student (Alt+→)">Next →</button>
+              <button id="openCadBtn" class="btn small secondary" type="button">Open CAD folder</button>
+              <button id="openEdrawingBtn" class="btn small secondary" type="button">Open eDrawing</button>
+              <a id="openPdfLink" class="btn small secondary" target="_blank" rel="noopener">Open PDF</a>
+            </div>
+          </div>
+
+          <div class="grade-grid">
+            <div class="pdf-panel">
+              <iframe id="pdfFrame" title="Student drawing PDF" class="pdf-frame"></iframe>
+              <div id="pdfEmpty" class="pdf-empty">Select a student to view their header and drawing PDFs.</div>
+            </div>
+
+            <div class="grade-panel">
+              <div class="grade-panel-head">
+                <div>
+                  <div class="label">Score</div>
+                  <div id="pointsHint" class="hint">/ 100 points</div>
+                </div>
+                <span id="saveStatus" class="save-status"></span>
+              </div>
+              <input id="scoreInput" type="number" min="0" step="0.5" placeholder="Score">
+              <fieldset class="flags-fieldset">
+                <legend>Flags</legend>
+                <label class="checkbox"><input type="checkbox" value="Missing"> Missing</label>
+                <label class="checkbox"><input type="checkbox" value="Blank"> Blank</label>
+                <label class="checkbox"><input type="checkbox" value="Ref"> Ref</label>
+              </fieldset>
+              <label class="label" for="commentsInput">Comments</label>
+              <textarea id="commentsInput" rows="8" placeholder="Notes for the student or the next reviewer…"></textarea>
+              <div class="grade-actions">
+                <button id="saveGradeBtn" class="btn primary" type="button">Save</button>
+                <button id="saveNextBtn" class="btn secondary" type="button">Save &amp; Next</button>
+              </div>
+              <div id="issueBox" class="issue-box"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="exportDialog" class="dialog">
+    <div class="dialog-head">
+      <h2>Export grades</h2>
+      <button id="closeDialogBtn" class="icon-button" type="button" aria-label="Close">×</button>
+    </div>
+    <p id="exportIntro" class="muted"></p>
+    <div id="exportLinks" class="export-links"></div>
+    <div id="exportWarnings" class="warnings"></div>
+    <div class="dialog-actions">
+      <button id="syncFromCsvBtn" class="btn secondary" type="button">Reload grades from grading_sheet.csv</button>
+      <span class="hint">Canvas's built-in import updates scores, not comments/flags. Use <code>feedback.csv</code> for a bulk-comment tool or paste comments from the sheet.</span>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

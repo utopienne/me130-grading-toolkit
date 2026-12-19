@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "me130-grading-toolkit"
+version = "0.1.0"
+description = "Canvas/SOLIDWORKS grading workflow for ME-130 final projects"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "ME-130 Grading Toolkit contributors" },
+]
+dependencies = [
+  "pypdf>=5.0,<8",
+  "fpdf2>=2.8,<3",
+]
+
+[project.scripts]
+me130-grading = "me130_grading.__main__:main"
+
+[tool.setuptools]
+packages = ["me130_grading"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+me130_grading = ["web/*"]

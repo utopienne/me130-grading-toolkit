@@ -1,0 +1,13 @@
+{
+  "submissions_zip": "",
+  "cad_root": "",
+  "export_dir": "",
+  "batch_dir": "",
+  "batch_size": 6,
+  "min_parts": 6,
+  "min_drawings": 7,
+  "min_assemblies": 1,
+  "min_good_bytes": 4096,
+  "assignment_name": "Final Project",
+  "points_possible": 100.0
+}
