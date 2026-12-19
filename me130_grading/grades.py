@@ -8,6 +8,7 @@ who prefers Excel.  The JSON file survives a rebuild of the batch PDFs.
 from __future__ import annotations
 
 import csv
+import io
 import json
 import os
 from datetime import datetime
@@ -72,12 +73,27 @@ def sheet_path(batch_dir: str | Path) -> Path:
     return Path(batch_dir) / "grading_sheet.csv"
 
 
+def decode_text_file(path: str | Path) -> str:
+    """Decode a CSV that may have been re-saved by Excel on Windows.
+
+    The app writes UTF-8 with BOM.  Excel's plain "CSV (Comma delimited)"
+    format writes the Windows ANSI code page instead, which often shows up as
+    a ``0xA0`` non-breaking-space byte.  Read that rather than failing startup.
+    """
+    data = Path(path).read_bytes()
+    for encoding in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return data.decode("latin-1", errors="replace")
+
+
 def read_sheet_rows(path: str | Path) -> list[dict[str, str]]:
     sheet = Path(path)
     if not sheet.exists():
         return []
-    with sheet.open("r", encoding="utf-8-sig", newline="") as handle:
-        return list(csv.DictReader(handle))
+    return list(csv.DictReader(io.StringIO(decode_text_file(sheet))))
 
 
 def grades_from_sheet(rows: Iterable[dict[str, str]]) -> dict[str, dict[str, Any]]:

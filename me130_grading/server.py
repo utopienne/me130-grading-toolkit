@@ -6,7 +6,6 @@ remote service; the browser is just the UI for the local Python process.
 
 from __future__ import annotations
 
-import csv
 import http.client
 import json
 import mimetypes
@@ -23,7 +22,7 @@ from typing import Any
 from .batches import build_batches
 from .config import Config
 from .desktop import find_task_scheduler, open_path
-from .export import GRADING_SHEET_FIELDS, export_csvs, write_grading_sheet
+from .export import export_csvs, write_grading_sheet
 from .grades import (
     FLAG_OPTIONS,
     load_grade_store,
@@ -73,8 +72,7 @@ class AppState:
         if not path.exists():
             return {}
         try:
-            with path.open("r", encoding="utf-8-sig", newline="") as handle:
-                rows = list(csv.DictReader(handle))
+            rows = read_sheet_rows(path)
         except Exception:  # noqa: BLE001
             return {}
         return {

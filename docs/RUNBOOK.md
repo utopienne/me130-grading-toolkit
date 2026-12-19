@@ -173,4 +173,7 @@ The batch PDFs and `batch_slices/<Batch>.csv` can be distributed separately.
   underscore-aware identity parsing; the old regex broke on these.
 - Fall 2026: loose certificates/proposals/STEP files belong to individual
   students; grouping them into one bucket created a fake grading row.
+- Fall 2026: Excel's plain "CSV (Comma delimited)" save can write Windows-1252
+  (for example a `0xA0` non-breaking space) instead of UTF-8. The app reads both
+  encodings; prefer "CSV UTF-8 (Comma delimited)" when Excel offers it.
 - Add the next term's quirks here.

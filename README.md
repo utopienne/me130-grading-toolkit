@@ -113,6 +113,9 @@ In the CAD root:
   **Export → Reload grades from grading_sheet.csv** in the app to bring those
   edits back into `grades.json`. The app's Save button also updates the CSV;
   close Excel before saving if you want the CSV refreshed immediately.
+  Excel's plain **CSV (Comma delimited)** format writes Windows-1252 rather
+  than UTF-8; the app accepts both, but **CSV UTF-8 (Comma delimited)** is the
+  cleaner choice when Excel offers it.
 
 ## CLI
 

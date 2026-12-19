@@ -2,19 +2,18 @@
 
 from __future__ import annotations
 
-import csv
 import io
 import json
 import os
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any, Callable
 
 from pypdf import PdfReader, PdfWriter
 
-from .export import GRADING_SHEET_FIELDS, write_grading_sheet
-from .grades import load_grade_store, save_grade_store
+from .export import write_grading_sheet
+from .grades import load_grade_store, read_sheet_rows, save_grade_store
 from .identity import parse_identity
 from .matching import (
     MatchItem,
@@ -160,12 +159,11 @@ def _read_manifest(cad_root: Path) -> dict[str, dict[str, str]]:
     path = cad_root / "manifest_audit.csv"
     if not path.exists():
         return {}
-    with path.open("r", encoding="utf-8-sig", newline="") as handle:
-        return {
-            row.get("student_folder", ""): row
-            for row in csv.DictReader(handle)
-            if row.get("student_folder")
-        }
+    return {
+        row.get("student_folder", ""): row
+        for row in read_sheet_rows(path)
+        if row.get("student_folder")
+    }
 
 
 def _is_truthy(value: str | bool | None) -> bool:
@@ -178,10 +176,9 @@ def _audit_counts(path: Path) -> dict[str, int]:
     if not path.exists():
         return {}
     counts: dict[str, int] = {}
-    with path.open("r", encoding="utf-8-sig", newline="") as handle:
-        for row in csv.DictReader(handle):
-            status = row.get("status", "")
-            counts[status] = counts.get(status, 0) + 1
+    for row in read_sheet_rows(path):
+        status = row.get("status", "")
+        counts[status] = counts.get(status, 0) + 1
     return counts
 
 

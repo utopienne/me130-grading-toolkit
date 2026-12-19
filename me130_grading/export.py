@@ -293,57 +293,56 @@ def merge_grade_slices(
         if not slice_path.is_file():
             warnings.append(f"Slice not found: {slice_path}")
             continue
-        with slice_path.open("r", encoding="utf-8-sig", newline="") as handle:
-            for row in csv.DictReader(handle):
-                folder = str(row.get("student_folder", "")).strip()
-                if not folder:
-                    continue
-                if folder not in by_folder:
-                    warnings.append(
-                        f"{slice_path.name}: student not in master sheet: {folder}"
-                    )
-                    continue
-                score = str(row.get("score", "") or "").strip()
-                comments = str(row.get("comments", "") or "")
-                flags = [
-                    flag
-                    for flag in parse_flags(row.get("flags", ""))
-                    if flag in FLAG_OPTIONS
-                ]
-                grader = str(row.get("grader", "") or "").strip()
-                # Blank rows are almost always "I did not grade this one";
-                # never let them erase an existing value.
-                if not score and not comments and not flags:
-                    continue
-                if score:
-                    _, warning = validate_score(score, points_possible)
-                    if warning and warning.startswith("Score must be numeric"):
-                        warnings.append(f"{slice_path.name}: {folder}: {warning}")
-                        continue
-                    if warning and warning.startswith("Score cannot be negative"):
-                        warnings.append(f"{slice_path.name}: {folder}: {warning}")
-                        continue
-                    if warning:
-                        warnings.append(f"{slice_path.name}: {folder}: {warning}")
-                if folder in seen:
-                    warnings.append(
-                        f"{folder} appears in more than one returned slice; "
-                        "the last non-empty row wins."
-                    )
-                update_grade(
-                    store,
-                    folder,
-                    score=score,
-                    comments=comments,
-                    flags=flags,
-                    grader=grader,
+        for row in read_sheet_rows(slice_path):
+            folder = str(row.get("student_folder", "")).strip()
+            if not folder:
+                continue
+            if folder not in by_folder:
+                warnings.append(
+                    f"{slice_path.name}: student not in master sheet: {folder}"
                 )
-                by_folder[folder]["score"] = score
-                by_folder[folder]["comments"] = comments
-                by_folder[folder]["flags"] = flags_to_text(flags)
-                by_folder[folder]["grader"] = grader
-                seen.add(folder)
-                merged_rows += 1
+                continue
+            score = str(row.get("score", "") or "").strip()
+            comments = str(row.get("comments", "") or "")
+            flags = [
+                flag
+                for flag in parse_flags(row.get("flags", ""))
+                if flag in FLAG_OPTIONS
+            ]
+            grader = str(row.get("grader", "") or "").strip()
+            # Blank rows are almost always "I did not grade this one";
+            # never let them erase an existing value.
+            if not score and not comments and not flags:
+                continue
+            if score:
+                _, warning = validate_score(score, points_possible)
+                if warning and warning.startswith("Score must be numeric"):
+                    warnings.append(f"{slice_path.name}: {folder}: {warning}")
+                    continue
+                if warning and warning.startswith("Score cannot be negative"):
+                    warnings.append(f"{slice_path.name}: {folder}: {warning}")
+                    continue
+                if warning:
+                    warnings.append(f"{slice_path.name}: {folder}: {warning}")
+            if folder in seen:
+                warnings.append(
+                    f"{folder} appears in more than one returned slice; "
+                    "the last non-empty row wins."
+                )
+            update_grade(
+                store,
+                folder,
+                score=score,
+                comments=comments,
+                flags=flags,
+                grader=grader,
+            )
+            by_folder[folder]["score"] = score
+            by_folder[folder]["comments"] = comments
+            by_folder[folder]["flags"] = flags_to_text(flags)
+            by_folder[folder]["grader"] = grader
+            seen.add(folder)
+            merged_rows += 1
 
     save_grade_store(directory, store)
     write_grading_sheet(directory / "grading_sheet.csv", master_rows, store)

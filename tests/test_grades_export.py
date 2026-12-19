@@ -16,6 +16,17 @@ from tests._helpers import make_mini_batches, workspace_tmp
 
 
 class GradeExportTests(unittest.TestCase):
+    def test_excel_cp1252_sheet_is_readable(self) -> None:
+        with workspace_tmp("cp1252") as root:
+            sheet = root / "grading_sheet.csv"
+            sheet.write_bytes(
+                "student_folder,score,comments\n"
+                "bob_2_222_project,95,Nice\u00a0job\n".encode("cp1252")
+            )
+            rows = read_sheet_rows(sheet)
+            self.assertEqual(rows[0]["score"], "95")
+            self.assertIn("\u00a0", rows[0]["comments"])
+
     def test_grade_store_sheet_and_canvas_exports(self) -> None:
         with workspace_tmp("grades") as root:
             _cad, _export, batches, _summary = make_mini_batches(root)
